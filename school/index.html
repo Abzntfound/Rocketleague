@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ROCKET LEAGUE JS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+:root{
+  --blue:#4fc3f7;--orange:#ff9800;--gold:#ffd700;
+  --bg:#05090f;--card:#ffffff08;--border:#ffffff14;
+  --font:'Orbitron',monospace;--body:'Rajdhani',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;user-select:none;}
+body{background:var(--bg);overflow:hidden;font-family:var(--font);color:#fff;}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;}
+
+/* ─── SCREENS ─────────────────────────────────────────────── */
+.screen{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;}
+.screen.active{display:flex;}
+
+/* ─── LOGIN ─────────────────────────────────────────────────*/
+#s-login{
+  background:linear-gradient(160deg,#020812 0%,#040f1e 50%,#080804 100%);
+  align-items:center;justify-content:center;
+}
+#s-login::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse 70% 50% at 50% 100%,#0044ff1a,transparent 70%),
+             radial-gradient(ellipse 50% 40% at 85% 15%,#ff660014,transparent 60%);
+}
+.login-logo{
+  font-size:clamp(36px,6vw,72px);font-weight:900;letter-spacing:8px;margin-bottom:4px;text-align:center;
+  background:linear-gradient(135deg,var(--blue) 0%,#fff 45%,var(--orange) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 30px #4fc3f750);
+  animation:pulse 3s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{filter:drop-shadow(0 0 30px #4fc3f750);}50%{filter:drop-shadow(0 0 55px #4fc3f7aa);}}
+.login-sub{font-size:9px;letter-spacing:8px;color:#fff3;font-family:var(--body);margin-bottom:48px;text-align:center;}
+.login-card{
+  background:#ffffff06;border:1px solid var(--border);border-radius:10px;
+  padding:40px 48px;width:min(420px,90vw);
+  backdrop-filter:blur(24px);
+  box-shadow:0 24px 80px #00000080,inset 0 1px 0 #ffffff10;
+}
+.login-card h2{font-size:9px;letter-spacing:5px;color:var(--blue);margin-bottom:28px;text-align:center;}
+.field{margin-bottom:18px;}
+.field label{display:block;font-size:8px;letter-spacing:3px;color:#fff4;margin-bottom:8px;font-family:var(--body);}
+.field input{
+  width:100%;background:#ffffff09;border:1px solid #ffffff20;border-radius:5px;
+  padding:13px 16px;color:#fff;font-family:var(--font);font-size:13px;letter-spacing:2px;
+  outline:none;transition:border-color .2s,box-shadow .2s;
+  -webkit-user-select:text;user-select:text;
+  pointer-events:all;
+}
+.field input:focus{border-color:var(--blue);box-shadow:0 0 20px #4fc3f720;}
+.field input::placeholder{color:#ffffff28;font-size:10px;letter-spacing:1px;}
+.big-btn{
+  width:100%;border:none;color:#fff;font-family:var(--font);font-size:11px;font-weight:700;
+  letter-spacing:5px;padding:15px;cursor:pointer;border-radius:5px;margin-top:6px;
+  background:linear-gradient(135deg,#0096c7,#005f8e);
+  box-shadow:0 0 28px #0096c740;transition:all .18s;position:relative;overflow:hidden;
+}
+.big-btn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#fff1,transparent);transform:translateX(-100%);transition:.4s;}
+.big-btn:hover::after{transform:translateX(100%);}
+.big-btn:hover{transform:translateY(-2px);box-shadow:0 6px 36px #0096c760;}
+.ctrl-hint{margin-top:28px;padding-top:22px;border-top:1px solid var(--border);}
+.ctrl-hint h3{font-size:7px;letter-spacing:4px;color:#fff3;margin-bottom:12px;text-align:center;}
+.ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.c-item{display:flex;gap:8px;align-items:center;font-size:10px;color:#fff5;font-family:var(--body);font-weight:600;}
+.c-key{background:#fff0d;border:1px solid #fff2;border-radius:3px;padding:2px 7px;font-size:8px;font-family:var(--font);white-space:nowrap;}
+/* arena BG lines decoration */
+.deco{position:absolute;bottom:0;left:50%;transform:translateX(-50%);opacity:.05;pointer-events:none;}
+
+/* ─── LOBBY ──────────────────────────────────────────────── */
+#s-lobby{background:#07101c;flex-direction:column;}
+.lobby-top{
+  background:linear-gradient(180deg,#0d1e35 0%,#07101c 100%);
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;padding:10px 24px;
+  flex-shrink:0;
+}
+.lobby-logo{font-size:18px;font-weight:900;letter-spacing:4px;
+  background:linear-gradient(135deg,var(--blue),#fff,var(--orange));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.lobby-user{display:flex;align-items:center;gap:12px;font-size:10px;letter-spacing:2px;color:#fff8;}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--blue),#005f8e);
+  display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;border:2px solid var(--blue);}
+.lobby-body{display:flex;flex:1;overflow:hidden;}
+
+/* left nav */
+.lobby-nav{width:220px;background:#0a1626;border-right:1px solid var(--border);display:flex;flex-direction:column;padding:12px 0;flex-shrink:0;}
+.nav-section{font-size:7px;letter-spacing:4px;color:#fff2;padding:14px 20px 6px;font-family:var(--body);}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:11px 20px;cursor:pointer;
+  font-size:11px;letter-spacing:2px;color:#fff6;font-family:var(--body);font-weight:600;
+  border-left:3px solid transparent;transition:all .15s;
+}
+.nav-item:hover{color:#fff;background:#ffffff08;border-left-color:#ffffff30;}
+.nav-item.active{color:var(--blue);background:#4fc3f712;border-left-color:var(--blue);}
+.nav-item .ni{font-size:14px;width:18px;text-align:center;}
+.nav-exit{margin-top:auto;color:#ff4444 !important;}
+.nav-exit:hover{background:#ff444412 !important;border-left-color:#ff4444 !important;}
+
+/* main content */
+.lobby-main{flex:1;overflow-y:auto;padding:28px 32px;scrollbar-width:thin;scrollbar-color:#ffffff18 transparent;}
+.lobby-content{display:none;}
+.lobby-content.active{display:block;}
+
+/* page titles */
+.page-title{font-size:11px;letter-spacing:5px;color:#fff5;margin-bottom:24px;font-family:var(--body);font-weight:700;text-transform:uppercase;}
+
+/* ─── PLAY page ─── */
+.play-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:32px;}
+.play-card{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:24px 20px;cursor:pointer;transition:all .2s;text-align:center;
+  position:relative;overflow:hidden;
+}
+.play-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,currentColor,transparent);opacity:0;transition:.2s;}
+.play-card:hover{transform:translateY(-3px);border-color:currentColor;box-shadow:0 8px 30px #0004;}
+.play-card:hover::before{opacity:.06;}
+.play-card.blue{color:var(--blue);}
+.play-card.orange{color:var(--orange);}
+.play-card.green{color:#4caf50;}
+.play-card .pc-icon{font-size:32px;margin-bottom:12px;}
+.play-card .pc-title{font-size:12px;font-weight:700;letter-spacing:3px;margin-bottom:6px;}
+.play-card .pc-desc{font-size:10px;color:#fff4;font-family:var(--body);font-weight:500;line-height:1.5;}
+
+/* ─── SHOP page ─── */
+.shop-banner{
+  background:linear-gradient(135deg,#0d2a4a,#1a0d2e);border:1px solid var(--border);
+  border-radius:10px;padding:28px 32px;margin-bottom:24px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.shop-banner h2{font-size:20px;font-weight:900;letter-spacing:4px;color:var(--gold);text-shadow:0 0 20px #ffd70080;}
+.shop-banner p{font-size:11px;color:#fff6;font-family:var(--body);margin-top:6px;line-height:1.5;}
+.credits{display:flex;align-items:center;gap:8px;background:#ffd70018;border:1px solid #ffd70030;border-radius:6px;padding:10px 18px;}
+.credits .cr-val{font-size:22px;font-weight:900;color:var(--gold);}
+.credits .cr-lab{font-size:8px;letter-spacing:3px;color:#ffd70080;}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;}
+.shop-item{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  overflow:hidden;cursor:pointer;transition:all .2s;
+}
+.shop-item:hover{transform:translateY(-3px);border-color:#ffffff30;box-shadow:0 8px 24px #0005;}
+.shop-item.owned{border-color:#4caf5040;}
+.si-img{height:100px;display:flex;align-items:center;justify-content:center;font-size:48px;
+  background:linear-gradient(135deg,#ffffff06,#ffffff02);}
+.si-body{padding:12px;}
+.si-name{font-size:10px;font-weight:700;letter-spacing:1px;margin-bottom:4px;}
+.si-price{font-size:9px;color:var(--gold);display:flex;align-items:center;gap:4px;font-family:var(--body);}
+.si-price.owned-label{color:#4caf50;}
+.si-rarity{font-size:7px;letter-spacing:2px;padding:2px 6px;border-radius:2px;display:inline-block;margin-bottom:6px;font-family:var(--body);}
+.rarity-legendary{background:#ffd70020;color:var(--gold);}
+.rarity-exotic{background:#e040fb20;color:#e040fb;}
+.rarity-import{background:#ff440020;color:#ff4444;}
+.rarity-rare{background:#4fc3f720;color:var(--blue);}
+
+/* ─── GARAGE page ─── */
+.garage-layout{display:grid;grid-template-columns:1fr 300px;gap:24px;}
+.car-display{
+  background:var(--card);border:1px solid var(--border);border-radius:10px;
+  height:300px;display:flex;align-items:center;justify-content:center;
+  position:relative;overflow:hidden;font-size:80px;
+  background:linear-gradient(135deg,#0a1628,#111a10);
+}
+.car-display canvas{border-radius:10px;}
+.car-opts{display:flex;flex-direction:column;gap:12px;}
+.opt-group{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:16px;}
+.opt-group h3{font-size:8px;letter-spacing:4px;color:#fff3;margin-bottom:12px;font-family:var(--body);}
+.car-btn-row{display:flex;flex-wrap:wrap;gap:8px;}
+.car-btn{
+  background:#ffffff08;border:1px solid var(--border);border-radius:4px;
+  padding:8px 14px;cursor:pointer;font-size:9px;letter-spacing:1px;
+  color:#fff7;transition:all .15s;font-family:var(--body);font-weight:600;
+}
+.car-btn:hover,.car-btn.selected{background:#4fc3f718;border-color:var(--blue);color:var(--blue);}
+.car-btn.locked{opacity:.35;cursor:not-allowed;}
+
+/* ─── PRACTICE page ─── */
+.practice-tips{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px;margin-bottom:20px;}
+.practice-tips h3{font-size:9px;letter-spacing:4px;color:var(--orange);margin-bottom:12px;}
+.tip{font-size:12px;color:#fff7;font-family:var(--body);padding:6px 0;border-bottom:1px solid var(--border);}
+.tip:last-child{border-bottom:none;}
+.practice-modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.pm-card{
+  background:var(--card);border:1px solid var(--border);border-radius:8px;
+  padding:22px 18px;cursor:pointer;transition:all .2s;
+}
+.pm-card:hover{border-color:var(--orange);background:#ff980008;transform:translateY(-2px);}
+.pm-card .pm-icon{font-size:28px;margin-bottom:10px;}
+.pm-card .pm-title{font-size:11px;font-weight:700;letter-spacing:2px;margin-bottom:6px;color:var(--orange);}
+.pm-card .pm-desc{font-size:10px;color:#fff4;font-family:var(--body);line-height:1.5;}
+
+/* ─── IN-GAME HUD ─── */
+#s-game{z-index:5;}/* canvas is behind */
+#hud{position:fixed;top:0;left:0;right:0;display:none;justify-content:space-between;align-items:flex-start;padding:12px 24px;z-index:20;pointer-events:none;}
+#hud.show{display:flex;}
+.score-panel{display:flex;flex-direction:column;align-items:center;}
+.team-name-hud{font-size:8px;letter-spacing:4px;opacity:.55;color:#fff;margin-bottom:2px;}
+.score-num{font-size:50px;font-weight:900;line-height:1;}
+.blue-score{color:var(--blue);text-shadow:0 0 24px #4fc3f7aa;}
+.orange-score{color:var(--orange);text-shadow:0 0 24px #ff9800aa;}
+#clock{font-size:26px;font-weight:700;color:#fff;letter-spacing:5px;padding-top:8px;text-shadow:0 0 10px #fff6;}
+#boost-hud{position:fixed;bottom:20px;right:24px;display:none;flex-direction:column;align-items:flex-end;gap:4px;z-index:20;pointer-events:none;}
+#boost-hud.show{display:flex;}
+#boost-label-el{font-size:7px;letter-spacing:3px;color:#ffca28bb;}
+#boost-bg{width:150px;height:8px;background:#fff1;border-radius:4px;border:1px solid #fff2;overflow:hidden;}
+#boost-fg{height:100%;background:linear-gradient(90deg,#e65100,#ffca28);border-radius:4px;box-shadow:0 0 10px #ffca28;transition:width .05s;}
+#ctrl-hint{position:fixed;bottom:20px;left:20px;font-size:7px;letter-spacing:2px;color:#fff3;pointer-events:none;z-index:20;line-height:2.2;display:none;font-family:var(--body);}
+#ctrl-hint.show{display:block;}
+#goal-flash{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:30;opacity:0;transition:opacity .3s;}
+#goal-text{font-size:80px;font-weight:900;letter-spacing:6px;text-shadow:0 0 80px currentColor;}
+#goal-scorer-tag{font-size:16px;letter-spacing:5px;color:#fff;margin-top:6px;font-family:var(--body);font-weight:700;}
+#esc-hint{position:fixed;top:14px;left:50%;transform:translateX(-50%);font-size:7px;letter-spacing:3px;color:#fff2;pointer-events:none;z-index:20;display:none;font-family:var(--body);}
+#esc-hint.show{display:block;}
+</style>
+</head>
+<body>
+
+<!-- ─── LOGIN SCREEN ──────────────────────────────────── -->
+<div id="s-login" class="screen active">
+  <svg class="deco" width="700" height="220" viewBox="0 0 700 220" fill="none" stroke="white" stroke-width="1.2">
+    <rect x="60" y="20" width="580" height="180" rx="6"/>
+    <line x1="350" y1="20" x2="350" y2="200"/>
+    <ellipse cx="350" cy="200" rx="70" ry="22"/>
+    <rect x="250" y="20" width="200" height="35"/>
+    <rect x="250" y="165" width="200" height="35"/>
+  </svg>
+  <div class="login-logo">ROCKET LEAGUE</div>
+  <div class="login-sub">JS · 3D EDITION</div>
+  <div class="login-card">
+    <h2>CREATE YOUR PROFILE</h2>
+    <div class="field">
+      <label>USERNAME</label>
+      <input type="text" id="nameInput" placeholder="Enter your username..." maxlength="16" autocomplete="off" spellcheck="false"/>
+    </div>
+    <button class="big-btn" id="enterBtn">ENTER ARENA →</button>
+    <div class="ctrl-hint">
+      <h3>CONTROLS</h3>
+      <div class="ctrl-grid">
+        <div class="c-item"><span class="c-key">W/S</span> Drive</div>
+        <div class="c-item"><span class="c-key">A/D</span> Turn</div>
+        <div class="c-item"><span class="c-key">LMB</span> Boost</div>
+        <div class="c-item"><span class="c-key">RMB</span> Jump/Flip</div>
+        <div class="c-item"><span class="c-key">SPACE</span> Slide</div>
+        <div class="c-item"><span class="c-key">ESC</span> Lobby</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── LOBBY SCREEN ──────────────────────────────────── -->
+<div id="s-lobby" class="screen">
+  <div class="lobby-top">
+    <div class="lobby-logo">⚡ ROCKET LEAGUE</div>
+    <div class="lobby-user">
+      <div>
+        <div style="font-size:11px;letter-spacing:2px;" id="lobby-uname">PLAYER</div>
+        <div style="font-size:8px;color:#fff4;letter-spacing:1px;font-family:var(--body);">CHAMPION I</div>
+      </div>
+      <div class="avatar" id="lobby-avatar">P</div>
+    </div>
+  </div>
+  <div class="lobby-body">
+    <nav class="lobby-nav">
+      <div class="nav-section">MAIN</div>
+      <div class="nav-item active" data-page="play"><span class="ni">🎮</span> PLAY</div>
+      <div class="nav-section">CUSTOMIZE</div>
+      <div class="nav-item" data-page="garage"><span class="ni">🚗</span> GARAGE</div>
+      <div class="nav-item" data-page="shop"><span class="ni">🛒</span> SHOP</div>
+      <div class="nav-section">MODES</div>
+      <div class="nav-item" data-page="practice"><span class="ni">🎯</span> TRAINING</div>
+      <div style="margin-top:auto;"></div>
+      <div class="nav-item nav-exit" id="exitBtn"><span class="ni">🚪</span> EXIT</div>
+    </nav>
+    <div class="lobby-main">
+
+      <!-- PLAY PAGE -->
+      <div class="lobby-content active" id="page-play">
+        <div class="page-title">Select Mode</div>
+        <div class="play-cards">
+          <div class="play-card blue" id="btn-play-online">
+            <div class="pc-icon">🌐</div>
+            <div class="pc-title">PLAY ONLINE</div>
+            <div class="pc-desc">1v1 vs CPU opponent<br>Full match, 5 minutes</div>
+          </div>
+          <div class="play-card orange" id="btn-practice-quick">
+            <div class="pc-icon">⚡</div>
+            <div class="pc-title">QUICK MATCH</div>
+            <div class="pc-desc">Jump straight in<br>No time limit</div>
+          </div>
+          <div class="play-card green" id="btn-training">
+            <div class="pc-icon">🎯</div>
+            <div class="pc-title">TRAINING</div>
+            <div class="pc-desc">Free roam practice<br>No opponent</div>
+          </div>
+        </div>
+        <div style="background:var(--card);border:1px solid var(--border);border-radius:8px;padding:20px 24px;">
+          <div style="font-size:9px;letter-spacing:4px;color:#fff3;margin-bottom:14px;">YOUR STATS</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;text-align:center;">
+            <div><div style="font-size:24px;font-weight:900;color:var(--blue);" id="stat-goals">0</div><div style="font-size:8px;letter-spacing:2px;color:#fff3;font-family:var(--body);">GOALS</div></div>
+            <div><div style="font-size:24px;font-weight:900;color:var(--orange);" id="stat-wins">0</div><div style="font-size:8px;letter-spacing:2px;color:#fff3;font-family:var(--body);">WINS</div></div>
+            <div><div style="font-size:24px;font-weight:900;color:var(--gold);" id="stat-shots">0</div><div style="font-size:8px;letter-spacing:2px;color:#fff3;font-family:var(--body);">SHOTS</div></div>
+            <div><div style="font-size:24px;font-weight:900;color:#4caf50;" id="stat-saves">0</div><div style="font-size:8px;letter-spacing:2px;color:#fff3;font-family:var(--body);">SAVES</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GARAGE PAGE -->
+      <div class="lobby-content" id="page-garage">
+        <div class="page-title">Garage</div>
+        <div class="garage-layout">
+          <div>
+            <div class="car-display" id="garage-preview">
+              <div id="garage-car-emoji" style="font-size:80px;filter:drop-shadow(0 0 20px currentColor);">🏎️</div>
+            </div>
+            <div style="margin-top:12px;font-size:11px;letter-spacing:3px;color:#fff6;text-align:center;" id="garage-car-name">OCTANE</div>
+          </div>
+          <div class="car-opts">
+            <div class="opt-group">
+              <h3>SELECT CAR</h3>
+              <div class="car-btn-row" id="car-select-btns"></div>
+            </div>
+            <div class="opt-group">
+              <h3>DECAL COLOR</h3>
+              <div class="car-btn-row" id="color-btns">
+                <div class="car-btn selected" data-color="#1a5fb4">Blue</div>
+                <div class="car-btn" data-color="#bb3a00">Orange</div>
+                <div class="car-btn" data-color="#1b5e20">Green</div>
+                <div class="car-btn" data-color="#4a0080">Purple</div>
+                <div class="car-btn" data-color="#b71c1c">Red</div>
+                <div class="car-btn" data-color="#f9a825">Gold</div>
+                <div class="car-btn" data-color="#212121">Black</div>
+                <div class="car-btn" data-color="#e0e0e0">White</div>
+              </div>
+            </div>
+            <div class="opt-group">
+              <h3>BOOST COLOR</h3>
+              <div class="car-btn-row" id="boost-color-btns">
+                <div class="car-btn selected" data-bcolor="#ff9800">Orange</div>
+                <div class="car-btn" data-bcolor="#4fc3f7">Blue</div>
+                <div class="car-btn" data-bcolor="#4caf50">Green</div>
+                <div class="car-btn" data-bcolor="#e040fb">Purple</div>
+                <div class="car-btn" data-bcolor="#ffffff">White</div>
+                <div class="car-btn" data-bcolor="#ff1744">Red</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SHOP PAGE -->
+      <div class="lobby-content" id="page-shop">
+        <div class="page-title">Item Shop</div>
+        <div class="shop-banner">
+          <div>
+            <h2>ITEM SHOP</h2>
+            <p>New items rotate daily. Buy with Credits.</p>
+          </div>
+          <div class="credits">
+            <div>
+              <div class="cr-val" id="credits-display">1000</div>
+              <div class="cr-lab">CREDITS</div>
+            </div>
+          </div>
+        </div>
+        <div class="shop-grid" id="shop-grid"></div>
+      </div>
+
+      <!-- TRAINING PAGE -->
+      <div class="lobby-content" id="page-practice">
+        <div class="page-title">Training</div>
+        <div class="practice-tips">
+          <h3>💡 PRO TIPS</h3>
+          <div class="tip">🚀 Hold Left Click to use boost — collect gold pads for full boost</div>
+          <div class="tip">🤸 Double Right Click in the air to flip toward the ball</div>
+          <div class="tip">⚽ Speed into the ball at an angle for power shots</div>
+          <div class="tip">🏃 Hold Space to powerslide around corners</div>
+          <div class="tip">📐 Aim for the corners of the goal — harder to save</div>
+        </div>
+        <div class="practice-modes">
+          <div class="pm-card" id="btn-free-practice">
+            <div class="pm-icon">🏟️</div>
+            <div class="pm-title">FREE PLAY</div>
+            <div class="pm-desc">Drive around the arena freely. Ball spawns, no opponent. Perfect for practicing mechanics.</div>
+          </div>
+          <div class="pm-card" id="btn-goalie">
+            <div class="pm-icon">🧤</div>
+            <div class="pm-title">GOALIE DRILL</div>
+            <div class="pm-desc">Defend your goal as the AI fires shots at you. Get better at saves.</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /lobby-main -->
+  </div><!-- /lobby-body -->
+</div><!-- /s-lobby -->
+
+<!-- ─── GAME HUD (overlaid on canvas) ─────────────────── -->
+<div id="hud">
+  <div class="score-panel"><div class="team-name-hud" id="hud-blue-name">YOU</div><div class="score-num blue-score" id="sBlue">0</div></div>
+  <div id="clock">5:00</div>
+  <div class="score-panel"><div class="team-name-hud">CPU</div><div class="score-num orange-score" id="sOrange">0</div></div>
+</div>
+<div id="boost-hud"><div id="boost-label-el">BOOST</div><div id="boost-bg"><div id="boost-fg" style="width:80%"></div></div></div>
+<div id="ctrl-hint">W/S — DRIVE &nbsp; A/D — TURN<br>LMB — BOOST &nbsp; RMB — JUMP/FLIP<br>SPACE — SLIDE</div>
+<div id="esc-hint">ESC — BACK TO LOBBY</div>
+<div id="goal-flash">
+  <div id="goal-text">GOAL!</div>
+  <div id="goal-scorer-tag"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+const STATE = {
+  name: 'PLAYER',
+  credits: 1000,
+  goals: 0, wins: 0, shots: 0, saves: 0,
+  carColor: '#1a5fb4',
+  boostColor: '#ff9800',
+  carIndex: 0,
+  ownedCars: [0],        // indices into CARS array
+  ownedItems: [],
+  isABZ: false,          // unlocks everything
+  gameMode: 'online',    // 'online' | 'training' | 'goalie'
+};
+
+// ═══════════════════════════════════════════════════════════
+//  DATA
+// ═══════════════════════════════════════════════════════════
+const CARS = [
+  {name:'OCTANE',   emoji:'🏎️', locked:false},
+  {name:'DOMINUS',  emoji:'🚗', locked:true},
+  {name:'FENNEC',   emoji:'🏁', locked:true},
+  {name:'BREAKOUT', emoji:'⚡', locked:true},
+  {name:'BATMOBILE',emoji:'🦇', locked:true},
+  {name:'TAKUMI',   emoji:'🌸', locked:true},
+];
+
+const SHOP_ITEMS = [
+  {name:'FENNEC',     emoji:'🏁', price:1200, rarity:'exotic',    type:'car',   id:'shop_fennec'},
+  {name:'DOMINUS',    emoji:'🚗', price:800,  rarity:'import',    type:'car',   id:'shop_dominus'},
+  {name:'NEON BOOST', emoji:'⚡', price:500,  rarity:'rare',      type:'boost', id:'shop_neon'},
+  {name:'DRAGON GOAL',emoji:'🐉', price:700,  rarity:'legendary', type:'goal',  id:'shop_dragon'},
+  {name:'BATMOBILE',  emoji:'🦇', price:2000, rarity:'legendary', type:'car',   id:'shop_bat'},
+  {name:'FIRE BOOST', emoji:'🔥', price:400,  rarity:'rare',      type:'boost', id:'shop_fire'},
+  {name:'TAKUMI',     emoji:'🌸', price:900,  rarity:'import',    type:'car',   id:'shop_takumi'},
+  {name:'STAR TRAIL', emoji:'⭐', price:300,  rarity:'rare',      type:'trail', id:'shop_star'},
+];
+
+// ═══════════════════════════════════════════════════════════
+//  SCREEN MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const s = document.getElementById(id);
+  if (s) s.classList.add('active');
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOGIN
+// ═══════════════════════════════════════════════════════════
+const nameInput = document.getElementById('nameInput');
+// Fix: ensure input is fully interactive
+nameInput.addEventListener('click', e => e.stopPropagation());
+nameInput.addEventListener('mousedown', e => e.stopPropagation());
+nameInput.addEventListener('keydown', e => e.stopPropagation());
+nameInput.addEventListener('keyup', e => e.stopPropagation());
+
+document.getElementById('enterBtn').addEventListener('click', doLogin);
+nameInput.addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+
+function doLogin() {
+  const raw = nameInput.value.trim();
+  STATE.name = raw.length > 0 ? raw.toUpperCase() : 'PLAYER';
+  // ABZ Easter egg — all cars unlocked
+  if(STATE.name === 'ABZ') {
+    STATE.isABZ = true;
+    STATE.credits = 99999;
+    STATE.ownedCars = CARS.map((_,i)=>i);
+  }
+  showScreen('s-lobby');
+  updateLobbyUI();
+}
+
+function updateLobbyUI() {
+  document.getElementById('lobby-uname').textContent = STATE.name;
+  document.getElementById('lobby-avatar').textContent = STATE.name[0];
+  document.getElementById('credits-display').textContent = STATE.credits.toLocaleString();
+  document.getElementById('hud-blue-name').textContent = STATE.name;
+  document.getElementById('stat-goals').textContent = STATE.goals;
+  document.getElementById('stat-wins').textContent = STATE.wins;
+  document.getElementById('stat-shots').textContent = STATE.shots;
+  document.getElementById('stat-saves').textContent = STATE.saves;
+  buildGarage();
+  buildShop();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOBBY NAV
+// ═══════════════════════════════════════════════════════════
+document.querySelectorAll('.nav-item[data-page]').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+    item.classList.add('active');
+    const page = item.dataset.page;
+    document.querySelectorAll('.lobby-content').forEach(c=>c.classList.remove('active'));
+    document.getElementById('page-'+page).classList.add('active');
+  });
+});
+
+document.getElementById('exitBtn').addEventListener('click', () => {
+  showScreen('s-login');
+});
+
+// Play buttons
+document.getElementById('btn-play-online').addEventListener('click', ()=>{ STATE.gameMode='online'; startGame(); });
+document.getElementById('btn-practice-quick').addEventListener('click', ()=>{ STATE.gameMode='quick'; startGame(); });
+document.getElementById('btn-training').addEventListener('click', ()=>{ STATE.gameMode='training'; startGame(); });
+document.getElementById('btn-free-practice').addEventListener('click', ()=>{ STATE.gameMode='training'; startGame(); });
+document.getElementById('btn-goalie').addEventListener('click', ()=>{ STATE.gameMode='goalie'; startGame(); });
+
+// ═══════════════════════════════════════════════════════════
+//  GARAGE
+// ═══════════════════════════════════════════════════════════
+function buildGarage() {
+  const container = document.getElementById('car-select-btns');
+  container.innerHTML = '';
+  CARS.forEach((car, i) => {
+    const owned = STATE.ownedCars.includes(i);
+    const btn = document.createElement('div');
+    btn.className = 'car-btn' + (STATE.carIndex===i?' selected':'') + ((!owned&&!STATE.isABZ)?' locked':'');
+    btn.textContent = (owned||STATE.isABZ ? '' : '🔒 ') + car.name;
+    btn.addEventListener('click', () => {
+      if(!owned && !STATE.isABZ) return;
+      STATE.carIndex = i;
+      document.getElementById('garage-car-emoji').textContent = car.emoji;
+      document.getElementById('garage-car-name').textContent = car.name;
+      document.querySelectorAll('#car-select-btns .car-btn').forEach(b=>b.classList.remove('selected'));
+      btn.classList.add('selected');
+    });
+    container.appendChild(btn);
+  });
+
+  // Color buttons
+  document.querySelectorAll('#color-btns .car-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      STATE.carColor = b.dataset.color;
+      document.querySelectorAll('#color-btns .car-btn').forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+      document.getElementById('garage-car-emoji').style.filter = `drop-shadow(0 0 20px ${b.dataset.color})`;
+    });
+  });
+  document.querySelectorAll('#boost-color-btns .car-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      STATE.boostColor = b.dataset.bcolor;
+      document.querySelectorAll('#boost-color-btns .car-btn').forEach(x=>x.classList.remove('selected'));
+      b.classList.add('selected');
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SHOP
+// ═══════════════════════════════════════════════════════════
+function buildShop() {
+  const grid = document.getElementById('shop-grid');
+  grid.innerHTML = '';
+  SHOP_ITEMS.forEach(item => {
+    const owned = STATE.ownedItems.includes(item.id) || STATE.isABZ;
+    const div = document.createElement('div');
+    div.className = 'shop-item' + (owned?' owned':'');
+    div.innerHTML = `
+      <div class="si-img">${item.emoji}</div>
+      <div class="si-body">
+        <div class="si-rarity rarity-${item.rarity}">${item.rarity.toUpperCase()}</div>
+        <div class="si-name">${item.name}</div>
+        <div class="si-price ${owned?'owned-label':''}">${owned?'✓ OWNED':'⭐ '+item.price.toLocaleString()}</div>
+      </div>`;
+    if(!owned) {
+      div.addEventListener('click', () => {
+        if(STATE.credits >= item.price) {
+          STATE.credits -= item.price;
+          STATE.ownedItems.push(item.id);
+          // Unlock car if it's a car item
+          const carIdx = CARS.findIndex(c=>c.name===item.name);
+          if(carIdx>=0 && !STATE.ownedCars.includes(carIdx)) STATE.ownedCars.push(carIdx);
+          updateLobbyUI();
+        } else {
+          div.style.borderColor='#ff4444';
+          setTimeout(()=>div.style.borderColor='',600);
+        }
+      });
+    }
+    grid.appendChild(div);
+  });
+  document.getElementById('credits-display').textContent = STATE.credits.toLocaleString();
+}
+
+// ═══════════════════════════════════════════════════════════
+//  THREE.JS ENGINE
+// ═══════════════════════════════════════════════════════════
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.appendChild(renderer.domElement);
+renderer.domElement.style.cssText='position:fixed;inset:0;z-index:1;';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x03080f);
+scene.fog=new THREE.Fog(0x03080f,100,160);
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,300);
+
+// Constants
+const AW=34,AH=16,AL=52,GW=8,GH=5,GD=3,BR=1.1;
+const CW=1.8,CH=0.72,CL=2.6;
+const GRAV=16,JUMP_V=10,NORM_ACC=20,BOOST_ACC=38;
+const MAX_SPD=17,BST_SPD=27,TURN_SPD=2.6;
+const BDRAIN=38,BREGEN=9;
+
+// Lights
+scene.add(new THREE.AmbientLight(0x1a2d4a,2.4));
+const dirL=new THREE.DirectionalLight(0xffffff,1.8);
+dirL.position.set(8,22,12);dirL.castShadow=true;
+dirL.shadow.mapSize.set(2048,2048);
+Object.assign(dirL.shadow.camera,{left:-50,right:50,top:50,bottom:-50,near:.5,far:140});
+scene.add(dirL);
+function sL(x,y,z,c,i=4,d=44){const l=new THREE.PointLight(c,i,d);l.position.set(x,y,z);scene.add(l);}
+sL(-AW/2+3,AH-1,-AL/4,0x2277ff);sL(AW/2-3,AH-1,-AL/4,0x2277ff);
+sL(-AW/2+3,AH-1,AL/4,0xff6600); sL(AW/2-3,AH-1,AL/4,0xff6600);
+
+// Arena
+(()=>{
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(AW,AL),new THREE.MeshLambertMaterial({color:0x0a1a2c}));
+  floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+  const mk=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.13});
+  const ml=new THREE.Mesh(new THREE.PlaneGeometry(AW,.1),mk);ml.rotation.x=-Math.PI/2;ml.position.y=.01;scene.add(ml);
+  const cc=new THREE.Mesh(new THREE.RingGeometry(3.6,3.85,48),mk);cc.rotation.x=-Math.PI/2;cc.position.y=.01;scene.add(cc);
+  const wallM=new THREE.MeshLambertMaterial({color:0x0c1e38,side:THREE.BackSide});
+  const wW=new THREE.Mesh(new THREE.PlaneGeometry(AL,AH),wallM);wW.position.set(-AW/2,AH/2,0);wW.rotation.y=Math.PI/2;scene.add(wW);
+  const wE=new THREE.Mesh(new THREE.PlaneGeometry(AL,AH),wallM);wE.position.set(AW/2,AH/2,0);wE.rotation.y=-Math.PI/2;scene.add(wE);
+  function strip(x,col){const s=new THREE.Mesh(new THREE.PlaneGeometry(AL,.22),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.65}));s.position.set(x*.998,.22,0);s.rotation.y=x>0?-Math.PI/2:Math.PI/2;scene.add(s);}
+  strip(-AW/2,0x0055ff);strip(AW/2,0xff5500);
+  function endWall(z,col){
+    const M=new THREE.MeshLambertMaterial({color:col,side:THREE.BackSide});
+    const side=(AW-GW)/2;
+    const lp=new THREE.Mesh(new THREE.PlaneGeometry(side,AH),M);lp.position.set(-AW/2+side/2,AH/2,z);lp.rotation.y=z<0?0:Math.PI;scene.add(lp);
+    const rp=new THREE.Mesh(new THREE.PlaneGeometry(side,AH),M);rp.position.set(AW/2-side/2,AH/2,z);rp.rotation.y=z<0?0:Math.PI;scene.add(rp);
+    const tp=new THREE.Mesh(new THREE.PlaneGeometry(GW,AH-GH),M);tp.position.set(0,GH+(AH-GH)/2,z);tp.rotation.y=z<0?0:Math.PI;scene.add(tp);
+  }
+  endWall(-AL/2,0x0c1e38);endWall(AL/2,0x1c1008);
+  buildGoal(-AL/2,0x0055ff,0x4fc3f7);buildGoal(AL/2,0xff5500,0xff9800);
+})();
+function buildGoal(z,col,glow){
+  const pM=new THREE.MeshPhongMaterial({color:col,emissive:glow,emissiveIntensity:.55});
+  function post(x,y,h){const m=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,h,8),pM);m.position.set(x,y,z);scene.add(m);}
+  post(-GW/2,GH/2,GH);post(GW/2,GH/2,GH);
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,GW,8),pM);bar.rotation.z=Math.PI/2;bar.position.set(0,GH,z);scene.add(bar);
+  const d=z<0?1:-1;
+  const net=new THREE.Mesh(new THREE.PlaneGeometry(GW,GH),new THREE.MeshBasicMaterial({color:glow,wireframe:true,transparent:true,opacity:.2}));
+  net.position.set(0,GH/2,z+d*GD);net.rotation.y=z>0?Math.PI:0;scene.add(net);
+  const gl=new THREE.PointLight(glow,2.5,15);gl.position.set(0,GH/2,z+d*GD*.5);scene.add(gl);
+}
+
+// Boost pads
+const padData=[],padMeshes=[];
+(()=>{
+  [[0,0,true],[-10,-18,false],[10,-18,false],[-10,18,false],[10,18,false],
+   [-AW/2+3,-AL/4,true],[AW/2-3,-AL/4,true],[-AW/2+3,AL/4,true],[AW/2-3,AL/4,true]
+  ].forEach(([x,z,big])=>{
+    const r=big?1.5:.9,col=big?0xffdd00:0xff8800;
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.12,16),new THREE.MeshBasicMaterial({color:col}));
+    m.position.set(x,.06,z);scene.add(m);padMeshes.push(m);
+    padData.push({x,z,big,active:true,timer:0,r:r+1.4});
+  });
+})();
+
+// Ball
+const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(BR,28,28),new THREE.MeshPhongMaterial({color:0xffffff,shininess:140,specular:0x999999}));
+ballMesh.castShadow=true;scene.add(ballMesh);
+const ballGlow=new THREE.PointLight(0xaaddff,1.2,7);scene.add(ballGlow);
+const dropShadow=new THREE.Mesh(new THREE.CircleGeometry(1.3,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35}));
+dropShadow.rotation.x=-Math.PI/2;dropShadow.position.y=.02;scene.add(dropShadow);
+
+// Car builder — color driven by STATE
+function mkCar(bodyCol,glowCol){
+  const g=new THREE.Group();
+  const hexToThree=h=>parseInt(h.replace('#',''),16);
+  const bM=new THREE.MeshPhongMaterial({color:hexToThree(bodyCol),shininess:90});
+  const body=new THREE.Mesh(new THREE.BoxGeometry(CW,CH,CL),bM);body.position.y=CH/2+.45;body.castShadow=true;g.add(body);
+  const cabin=new THREE.Mesh(new THREE.BoxGeometry(CW*.82,CH*.55,CL*.55),bM);cabin.position.set(0,CH+.45+CH*.27,-CL*.04);g.add(cabin);
+  const ws=new THREE.Mesh(new THREE.PlaneGeometry(CW*.7,CH*.48),new THREE.MeshPhongMaterial({color:0x88ccff,transparent:true,opacity:.45,shininess:200}));ws.position.set(0,CH+.45+CH*.14,CL*.18);ws.rotation.x=-.45;g.add(ws);
+  const sp=new THREE.Mesh(new THREE.BoxGeometry(CW*.9,CH*.08,.12),bM);sp.position.set(0,CH+.45+CH*.46,-CL/2+.2);g.add(sp);
+  const wM=new THREE.MeshPhongMaterial({color:0x111111,shininess:40});
+  const rM=new THREE.MeshPhongMaterial({color:hexToThree(glowCol),emissive:hexToThree(glowCol),emissiveIntensity:.4});
+  const wheels=[];
+  [[-CW/2-.12,.45,CL/2-.5],[CW/2+.12,.45,CL/2-.5],[-CW/2-.12,.45,-CL/2+.5],[CW/2+.12,.45,-CL/2+.5]].forEach(([wx,wy,wz])=>{
+    const wh=new THREE.Mesh(new THREE.CylinderGeometry(.44,.44,.28,14),wM);wh.rotation.z=Math.PI/2;wh.position.set(wx,wy,wz);wh.castShadow=true;g.add(wh);
+    const rim=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.3,8),rM);rim.rotation.z=Math.PI/2;rim.position.set(wx,wy,wz);g.add(rim);
+    wheels.push(wh);
+  });
+  [-.5,.5].forEach(ox=>{
+    const hl=new THREE.Mesh(new THREE.SphereGeometry(.11,8,8),new THREE.MeshBasicMaterial({color:0xfff5cc}));hl.position.set(ox,CH/2+.45+.08,CL/2+.02);g.add(hl);
+    const ll=new THREE.PointLight(0xfff5cc,1.2,9);ll.position.copy(hl.position);g.add(ll);
+  });
+  const fg=new THREE.Group();fg.position.set(0,CH/2+.45,-CL/2-.18);
+  const gc=parseInt(glowCol.replace('#',''),16);
+  [[.28,1.4,0xffffff,.95,.5],[.44,2.0,gc,.55,.8],[.6,2.6,0xff3300,.25,1.1]].forEach(([r,h,c,o,pz])=>{
+    const cone=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o}));cone.rotation.x=Math.PI/2;cone.position.z=-pz;fg.add(cone);
+  });
+  fg.visible=false;g.add(fg);
+  const carLight=new THREE.PointLight(hexToThree(glowCol),0,10);carLight.position.set(0,1,0);g.add(carLight);
+  scene.add(g);
+  return{group:g,wheels,flameGroup:fg,carLight,bodyMat:bM};
+}
+
+let pMesh=null,aMesh=null;
+
+// Particles
+const PMAX=350;
+const pPos=new Float32Array(PMAX*3),pCol=new Float32Array(PMAX*3);
+const pGeo=new THREE.BufferGeometry();
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+scene.add(new THREE.Points(pGeo,new THREE.PointsMaterial({size:.22,vertexColors:true,transparent:true,opacity:.9})));
+const pool=Array.from({length:PMAX},()=>({on:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,r:1,g:1,b:1}));
+function burst(x,y,z,r,g,b,n,spd){let k=0;for(const p of pool){if(!p.on&&k<n){const a=Math.random()*Math.PI*2,e=(Math.random()-.5)*Math.PI,s=spd*(.4+Math.random());Object.assign(p,{on:true,x,y,z,vx:Math.cos(a)*Math.cos(e)*s,vy:Math.sin(e)*s+spd*.3,vz:Math.sin(a)*Math.cos(e)*s,life:1,r,g,b});k++;}}}
+function tickP(){let i=0;for(const p of pool){if(p.on){p.vy-=.05;p.x+=p.vx;p.y+=p.vy;p.z+=p.vz;p.vx*=.95;p.vz*=.95;p.life-=.028;if(p.life<=0||p.y<0)p.on=false;}pPos[i*3]=p.on?p.x:9999;pPos[i*3+1]=p.on?p.y:0;pPos[i*3+2]=p.on?p.z:9999;pCol[i*3]=p.r*p.life;pCol[i*3+1]=p.g*p.life;pCol[i*3+2]=p.b*p.life;i++;}pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true;}
+
+// Game state
+let running=false,goalCd=0,gameTime=300,scoreB=0,scoreO=0,practiceMode=false,goalieMode=false;
+const ball={x:0,y:BR,z:0,vx:0,vy:0,vz:0};
+const player={x:0,y:0,z:12,vx:0,vy:0,vz:0,yaw:0,onGround:true,boost:80,jumpCd:0,canDJ:true,flipping:false,flipT:0,flipAxis:'pitch',flipDir:1,vRoll:0,vPitch:0};
+const ai={x:0,y:0,z:-12,vx:0,vy:0,vz:0,yaw:Math.PI,onGround:true,boost:80,jumpCd:0,canDJ:true,flipping:false,flipT:0,flipAxis:'pitch',flipDir:1,vRoll:0,vPitch:0};
+
+// Input — keyboard events stay on window (not interfering with lobby inputs)
+const K={};
+const M={left:false,right:false,_rHeld:false};
+addEventListener('contextmenu',e=>{if(running)e.preventDefault();});
+addEventListener('mousedown',e=>{if(!running)return;if(e.button===0)M.left=true;if(e.button===2)M.right=true;});
+addEventListener('mouseup',  e=>{if(e.button===0)M.left=false;if(e.button===2)M.right=false;});
+
+function onKey(e,val){
+  if(!running)return;
+  // Don't intercept if typing in an input
+  if(document.activeElement&&document.activeElement.tagName==='INPUT')return;
+  K[e.code]=val;
+}
+addEventListener('keydown',e=>{
+  if(e.code==='Escape'&&running){stopGame();return;}
+  onKey(e,true);
+});
+addEventListener('keyup',e=>onKey(e,false));
+
+function physCar(car,dt,fwd,turnDir,boost,slide){
+  const sin=Math.sin(car.yaw),cos=Math.cos(car.yaw);
+  const acc=boost?BOOST_ACC:NORM_ACC;
+  car.vx+=-sin*fwd*acc*dt; car.vz+=-cos*fwd*acc*dt;
+  const tMul=car.onGround?1:.3;
+  car.yaw+=turnDir*TURN_SPD*dt*tMul*(slide?1.55:1);
+  const maxS=boost?BST_SPD:MAX_SPD;
+  const spd=Math.sqrt(car.vx*car.vx+car.vz*car.vz);
+  if(spd>maxS){car.vx*=maxS/spd;car.vz*=maxS/spd;}
+  const fric=car.onGround?(slide?.91:.83):.978;
+  if(!fwd||slide){car.vx*=fric;car.vz*=fric;}
+  car.vy-=GRAV*dt;
+  car.x+=car.vx*dt;car.y+=car.vy*dt;car.z+=car.vz*dt;
+  if(car.y<=0){car.y=0;car.vy=0;car.onGround=true;car.canDJ=true;if(car.jumpCd>0)car.jumpCd-=dt*60;if(car.flipping){car.flipping=false;car.flipT=0;car.vRoll=0;car.vPitch=0;}}else if(car.y>.05){car.onGround=false;}
+  const hw=AW/2-CW/2-.05,hl=AL/2-CL/2-.05;
+  if(car.x<-hw){car.x=-hw;car.vx*=-.35;}if(car.x>hw){car.x=hw;car.vx*=-.35;}
+  if(car.z<-hl){car.z=-hl;car.vz*=-.35;}if(car.z>hl){car.z=hl;car.vz*=-.35;}
+  if(boost)car.boost=Math.max(0,car.boost-BDRAIN*dt);
+  else car.boost=Math.min(100,car.boost+BREGEN*dt);
+}
+
+function startFlip(car,turnDir){
+  car.flipping=true;car.flipT=0;car.canDJ=false;
+  car.flipAxis=Math.abs(turnDir)>.4?'roll':'pitch';car.flipDir=turnDir>=0?1:-1;
+  car.vy=Math.max(car.vy,JUMP_V*.55);
+  const sin=Math.sin(car.yaw),cos=Math.cos(car.yaw);
+  if(car.flipAxis==='pitch'){car.vx+=-sin*7;car.vz+=-cos*7;}
+  else{car.vx+=cos*turnDir*5;car.vz+=-sin*turnDir*5;}
+  burst(car.x,car.y+1,car.z,.3,.76,1,18,7);
+}
+function tickFlip(car,dt){
+  if(!car.flipping)return;
+  car.flipT+=dt/.62;
+  if(car.flipT>=1){car.flipT=1;car.flipping=false;car.vRoll=0;car.vPitch=0;return;}
+  const angle=car.flipT*Math.PI*2;
+  if(car.flipAxis==='pitch'){car.vPitch=angle;car.vRoll=0;}else{car.vRoll=-car.flipDir*angle;car.vPitch=0;}
+}
+
+function tickBall(dt){
+  ball.vy-=GRAV*dt;ball.x+=ball.vx*dt;ball.y+=ball.vy*dt;ball.z+=ball.vz*dt;
+  if(ball.y-BR<0){ball.y=BR;ball.vy=-ball.vy*.58;ball.vx*=.87;ball.vz*=.87;if(Math.abs(ball.vy)<.5)ball.vy=0;burst(ball.x,.1,ball.z,.7,.7,1,4,2.5);}
+  if(ball.y+BR>AH){ball.y=AH-BR;ball.vy=-ball.vy*.5;}
+  if(ball.x-BR<-AW/2){ball.x=-AW/2+BR;ball.vx=-ball.vx*.62;}
+  if(ball.x+BR>AW/2){ball.x=AW/2-BR;ball.vx=-ball.vx*.62;}
+  if(ball.z-BR<-AL/2){
+    if(!practiceMode&&!goalieMode&&Math.abs(ball.x)<GW/2&&ball.y<GH){goalScored('ORANGE',1,.55,0);return;}
+    ball.z=-AL/2+BR;ball.vz=-ball.vz*.62;
+  }
+  if(ball.z+BR>AL/2){
+    if(!practiceMode&&Math.abs(ball.x)<GW/2&&ball.y<GH){goalScored('BLUE',.3,.76,1);return;}
+    ball.z=AL/2-BR;ball.vz=-ball.vz*.62;
+  }
+  ball.vx*=.988;ball.vz*=.988;
+}
+
+function goalScored(team,r,g,b){
+  if(goalCd>0)return;goalCd=220;
+  if(team==='BLUE'){scoreB++;STATE.goals++;STATE.shots++;}else scoreO++;
+  document.getElementById('sBlue').textContent=scoreB;
+  document.getElementById('sOrange').textContent=scoreO;
+  burst(ball.x,ball.y,ball.z,r,g,b,70,11);
+  const el=document.getElementById('goal-flash');
+  document.getElementById('goal-text').style.color=team==='BLUE'?'#4fc3f7':'#ff9800';
+  document.getElementById('goal-scorer-tag').textContent=team==='BLUE'?STATE.name:'CPU';
+  document.getElementById('goal-scorer-tag').style.color=team==='BLUE'?'#4fc3f7':'#ff9800';
+  el.style.opacity='1';
+  setTimeout(()=>el.style.opacity='0',2600);
+  setTimeout(resetRound,3200);
+}
+
+function hitBall(car){
+  const cy=car.y+CH/2+.45;
+  const dx=ball.x-car.x,dy=ball.y-cy,dz=ball.z-car.z;
+  const dist=Math.sqrt(dx*dx+dy*dy+dz*dz);const minD=BR+1.55;
+  if(dist<minD&&dist>.01){
+    const nx=dx/dist,ny=dy/dist,nz=dz/dist;
+    const cs=Math.sqrt(car.vx*car.vx+car.vy*car.vy+car.vz*car.vz);
+    const imp=Math.max(7,cs*1.7+4);
+    ball.vx=nx*imp+car.vx*.45;ball.vy=Math.max(1,ny*imp+car.vy*.4+1.5);ball.vz=nz*imp+car.vz*.45;
+    ball.x=car.x+nx*(minD+.05);ball.y=cy+ny*(minD+.05);ball.z=car.z+nz*(minD+.05);
+    burst(ball.x,ball.y,ball.z,1,1,1,14,6);STATE.shots++;
+  }
+}
+
+function checkPads(car,isP){
+  padData.forEach((pd,i)=>{
+    if(!pd.active)return;
+    if(Math.sqrt((car.x-pd.x)**2+(car.z-pd.z)**2)<pd.r){
+      const amt=pd.big?100:30;
+      if(isP)player.boost=Math.min(100,player.boost+amt);else ai.boost=Math.min(100,ai.boost+amt);
+      pd.active=false;pd.timer=pd.big?12:6;burst(pd.x,.4,pd.z,1,.85,.1,18,5);
+    }
+  });
+}
+function tickPads(dt){
+  padData.forEach((pd,i)=>{
+    if(!pd.active){pd.timer-=dt;if(pd.timer<=0)pd.active=true;}
+    padMeshes[i].visible=pd.active;
+    if(pd.active){padMeshes[i].rotation.y+=dt*2.5;padMeshes[i].position.y=.06+Math.sin(Date.now()*.004)*.1;}
+  });
+}
+
+function inputPlayer(dt){
+  const fwd=K['KeyW']||K['ArrowUp']?1:K['KeyS']||K['ArrowDown']?-1:0;
+  const turn=K['KeyD']||K['ArrowRight']?1:K['KeyA']||K['ArrowLeft']?-1:0;
+  const boost=M.left&&player.boost>0;
+  const slide=K['Space'];
+  if(M.right&&!M._rHeld){
+    M._rHeld=true;
+    if(player.onGround&&player.jumpCd<=0){player.vy=JUMP_V;player.onGround=false;player.jumpCd=12;burst(player.x,.1,player.z,.3,.76,1,10,4);}
+    else if(!player.onGround&&player.canDJ&&!player.flipping)startFlip(player,turn);
+  }
+  if(!M.right)M._rHeld=false;
+  if(player.jumpCd>0)player.jumpCd-=dt*60;
+  physCar(player,dt,fwd,turn,boost,slide);tickFlip(player,dt);
+  pMesh.flameGroup.visible=boost&&player.boost>0;
+  pMesh.carLight.intensity=boost?3.5:.4;
+  if(boost){const ft=.75+Math.random()*.5;pMesh.flameGroup.scale.set(ft,ft,.7+Math.random()*.6);}
+  document.getElementById('boost-fg').style.width=player.boost+'%';
+}
+
+function tickAI(dt){
+  if(practiceMode)return;
+  const bx=ball.x,bz=ball.z,by=ball.y,ax=ai.x,az=ai.z;
+  let tx,tz;
+  if(goalieMode){
+    // Goalie AI fires the ball at player's goal
+    tx=bx;tz=bz+3;
+    // Kick ball toward player goal once in range
+  } else {
+    if(bz>az+2){tx=bx;tz=bz+2;}
+    else if(bz>0){tx=bx;tz=bz-2;}
+    else{tx=bx*.6;tz=bz-5;}
+  }
+  const dx=tx-ax,dz=tz-az,dist=Math.sqrt(dx*dx+dz*dz);
+  const wYaw=Math.atan2(-dx,-dz);
+  let dyaw=wYaw-ai.yaw;
+  while(dyaw>Math.PI)dyaw-=Math.PI*2;while(dyaw<-Math.PI)dyaw+=Math.PI*2;
+  const turn=Math.sign(dyaw)*Math.min(1,Math.abs(dyaw)*2.5);
+  physCar(ai,dt,dist>1.5?1:0,turn,ai.boost>15&&dist>10,false);
+  tickFlip(ai,dt);
+  if(by>2.5&&Math.abs(bx-ax)<6&&Math.abs(bz-az)<9&&ai.onGround){ai.vy=JUMP_V;ai.onGround=false;}
+  aMesh.flameGroup.visible=ai.boost>15&&dist>10&&ai.boost>0;
+  aMesh.carLight.intensity=aMesh.flameGroup.visible?3.5:.4;
+}
+
+function syncCar(car,obj){
+  obj.group.position.set(car.x,car.y,car.z);
+  obj.group.rotation.set(car.flipping&&car.flipAxis==='pitch'?car.vPitch:0,car.yaw,car.flipping&&car.flipAxis==='roll'?car.vRoll:0);
+  const ws=Math.abs(car.vx)+Math.abs(car.vz);
+  obj.wheels.forEach(w=>w.rotation.x-=ws*.07);
+}
+function syncBall(){
+  ballMesh.position.set(ball.x,ball.y,ball.z);
+  ballMesh.rotation.x+=ball.vz*.025;ballMesh.rotation.z-=ball.vx*.025;
+  ballGlow.position.set(ball.x,ball.y,ball.z);
+  dropShadow.position.set(ball.x,.02,ball.z);
+  const hf=Math.max(.08,1-ball.y/AH);
+  dropShadow.scale.setScalar(hf*1.1);dropShadow.material.opacity=hf*.42;
+}
+
+const camPos=new THREE.Vector3(0,6,20);
+const camLook=new THREE.Vector3(0,1,0);
+function updateCamera(){
+  const BACK=9,UP=5;
+  const sin=Math.sin(player.yaw),cos=Math.cos(player.yaw);
+  camPos.x+=(player.x+sin*BACK-camPos.x)*.1;
+  camPos.y+=(player.y+UP-camPos.y)*.1;
+  camPos.z+=(player.z+cos*BACK-camPos.z)*.1;
+  camLook.x+=(player.x*.35+ball.x*.65-camLook.x)*.14;
+  camLook.y+=(ball.y*.5+.6-camLook.y)*.14;
+  camLook.z+=(player.z*.35+ball.z*.65-camLook.z)*.14;
+  camera.position.copy(camPos);
+  camera.lookAt(camLook.x,camLook.y,camLook.z);
+}
+
+function tickTimer(dt){
+  if(goalCd>0||practiceMode||goalieMode)return;
+  if(STATE.gameMode==='quick')return; // no timer
+  gameTime=Math.max(0,gameTime-dt);
+  const m=Math.floor(gameTime/60),s=Math.floor(gameTime%60);
+  document.getElementById('clock').textContent=`${m}:${s.toString().padStart(2,'0')}`;
+  if(gameTime<30)document.getElementById('clock').style.color='#ff4444';
+  if(gameTime===0){
+    if(scoreB>scoreO)STATE.wins++;
+    updateLobbyUI();
+  }
+}
+
+function resetRound(){
+  Object.assign(ball,{x:0,y:BR+.3,z:0,vx:(Math.random()-.5)*3,vy:3,vz:(Math.random()-.5)*3});
+  Object.assign(player,{x:0,y:0,z:12,vx:0,vy:0,vz:0,yaw:0,onGround:true,boost:80,jumpCd:0,canDJ:true,flipping:false,flipT:0,vRoll:0,vPitch:0});
+  if(!practiceMode)Object.assign(ai,{x:0,y:0,z:-12,vx:0,vy:0,vz:0,yaw:Math.PI,onGround:true,boost:80,jumpCd:0,canDJ:true,flipping:false,flipT:0,vRoll:0,vPitch:0});
+  goalCd=0;
+}
+
+let lastT=0;
+function loop(t){
+  if(!running)return;
+  requestAnimationFrame(loop);
+  const dt=Math.min((t-lastT)/1000,.05);lastT=t;
+  if(goalCd>0)goalCd--;
+  else{inputPlayer(dt);tickAI(dt);tickBall(dt);hitBall(player);if(!practiceMode)hitBall(ai);checkPads(player,true);checkPads(ai,false);tickTimer(dt);}
+  tickPads(dt);tickP();
+  syncCar(player,pMesh);if(!practiceMode)syncCar(ai,aMesh);
+  syncBall();updateCamera();
+  const ft=Date.now()*.012;
+  [pMesh,aMesh].forEach(c=>{if(c.flameGroup.visible)c.flameGroup.scale.z=.72+Math.sin(ft*3.9)*.38;});
+  renderer.render(scene,camera);
+}
+
+function startGame(){
+  practiceMode = STATE.gameMode==='training';
+  goalieMode   = STATE.gameMode==='goalie';
+
+  // Rebuild cars with chosen colors
+  if(pMesh){scene.remove(pMesh.group);}
+  if(aMesh){scene.remove(aMesh.group);}
+  pMesh = mkCar(STATE.carColor, STATE.boostColor);
+  aMesh = mkCar('#bb3a00','#ff9800');
+  if(practiceMode) aMesh.group.visible=false;
+
+  scoreB=0;scoreO=0;gameTime=300;
+  document.getElementById('sBlue').textContent='0';
+  document.getElementById('sOrange').textContent='0';
+  document.getElementById('clock').textContent='5:00';
+  document.getElementById('clock').style.color='#fff';
+  document.getElementById('goal-flash').style.opacity='0';
+
+  resetRound();
+
+  // Show HUD elements
+  document.getElementById('hud').classList.add('show');
+  document.getElementById('boost-hud').classList.add('show');
+  document.getElementById('ctrl-hint').classList.add('show');
+  document.getElementById('esc-hint').classList.add('show');
+
+  if(practiceMode||goalieMode){
+    document.getElementById('clock').textContent=goalieMode?'GOALIE':'FREE PLAY';
+  }
+
+  // Hide screens so canvas shows through
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+
+  running=true;lastT=performance.now();
+  requestAnimationFrame(loop);
+}
+
+function stopGame(){
+  running=false;
+  document.getElementById('hud').classList.remove('show');
+  document.getElementById('boost-hud').classList.remove('show');
+  document.getElementById('ctrl-hint').classList.remove('show');
+  document.getElementById('esc-hint').classList.remove('show');
+  document.getElementById('goal-flash').style.opacity='0';
+  updateLobbyUI();
+  showScreen('s-lobby');
+}
+
+// Initial render so arena shows in bg
+renderer.render(scene,camera);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script>
+</body>
+</html>
